@@ -19,3 +19,7 @@ Chạy Node.js trên máy local/VPS/Docker có ổ đĩa lưu trữ lâu dài. C
 
 ## Kiểm thử
 Workbook mẫu được đóng gói từ file trước đó. Môi trường tạo ZIP không có sẵn dependency npm nên chưa chạy build/typecheck hoặc kiểm thử trình duyệt. Sau khi cài dependency, chạy các lệnh kiểm tra ở trên.
+
+
+### Sửa lỗi đọc sheets
+Workbook mẫu đã được chuẩn hóa XML; ExcelJS chạy trực tiếp trên Node.js. Xóa .next và khởi động lại sau khi cập nhật.
