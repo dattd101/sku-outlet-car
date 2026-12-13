@@ -6,7 +6,7 @@ import {readdir} from 'node:fs/promises';
 import type {Category,Car} from './types';
 export const databaseDir=path.resolve(process.env.DATABASE_DIR||path.join(process.cwd(),'database'));
 export const imageDir=path.join(databaseDir,'path-imgs');
-const countries:Record<string,string>={'nhatban.xlsx':'Nhật Bản','hanquoc.xlsx':'Hàn Quốc','duc.xlsx':'Đức','my.xlsx':'Mỹ','anh.xlsx':'Anh','quocgiakhac.xlsx':'Quốc gia khác'};
+const countries:Record<string,string>={'nhatban.xlsx':'Nhật Bản','hanquoc.xlsx':'Hàn Quốc','duc.xlsx':'Đức','my.xlsx':'Mỹ','anh.xlsx':'Anh','phap.xlsx':'Pháp','thuydien.xlsx':'Thụy Điển','sec.xlsx':'Cộng hòa Séc','y.xlsx':'Ý','vietnam.xlsx':'Việt Nam','trungquoc.xlsx':'Trung Quốc'};
 const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 export const getDatabase=cache(async():Promise<Category[]>=>{
  const countryDir=path.join(databaseDir,'quoc-gia');
