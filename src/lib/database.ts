@@ -1,34 +1,51 @@
 import 'server-only';
 import ExcelJS from 'exceljs';
-import { cache } from 'react';
+import {cache} from 'react';
 import path from 'node:path';
-import type { Category } from './types';
-export const databaseDir = path.resolve(process.env.DATABASE_DIR || path.join(process.cwd(),'database'));
-export const imageDir = path.join(databaseDir,'path-imgs');
-const fields = ['sku','name','category','price','engine','power','transmission','seats','fuel','image'] as const;
-export const getDatabase = cache(async ():Promise<Category[]> => {
- const workbook = new ExcelJS.Workbook();
- await workbook.xlsx.readFile(path.join(databaseDir,'database.xlsx'));
- const result:Category[]=[]; const skus=new Set<string>(); const slugs=new Set<string>();
- workbook.eachSheet(sheet=>{
-  const slug=sheet.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-  if(!slug || slugs.has(slug)) throw new Error(`Tên sheet không hợp lệ hoặc trùng: ${sheet.name}`); slugs.add(slug);
-  const columns=new Map<string,number>(); sheet.getRow(1).eachCell((cell,i)=>columns.set(cell.text.trim().toLowerCase(),i));
-  for(const field of fields) if(!columns.has(field)) throw new Error(`Sheet ${sheet.name} thiếu cột ${field}`);
-  const products:Category['products']=[];
-  sheet.eachRow((row,index)=>{
-   if(index===1)return;
-   const text=(key:typeof fields[number])=>row.getCell(columns.get(key)!).text.trim();
-   if(fields.every(f=>!text(f)))return;
-   const fail=(message:string):never=>{throw new Error(`${sheet.name}, dòng ${index}: ${message}`)};
-   const sku=text('sku'),name=text('name'); if(!sku||!name)fail('Thiếu SKU hoặc tên');
-   if(skus.has(sku.toUpperCase()))fail(`SKU trùng: ${sku}`); skus.add(sku.toUpperCase());
-   const num=(key:'price'|'seats')=>{const n=Number(text(key)); if(!text(key)||!Number.isSafeInteger(n)||n<(key==='seats'?1:0))fail(`${key} không hợp lệ`);return n};
-   const img=text('image').replace(/\\/g,'/'); const parts=img.split('/');
-   if(img && parts.some(p=>!p||p==='.'||p==='..'||p.includes('\0')))fail('Đường dẫn ảnh không hợp lệ');
-   products.push({sku,name,category:text('category'),price:num('price'),engine:text('engine'),power:text('power'),transmission:text('transmission'),seats:num('seats'),fuel:text('fuel'),image:img?'/api/images/'+parts.map(encodeURIComponent).join('/'):''});
-  }); result.push({name:sheet.name,slug,total:products.length,products});
- }); return result;
+import {readdir} from 'node:fs/promises';
+import type {Category,Car} from './types';
+export const databaseDir=path.resolve(process.env.DATABASE_DIR||path.join(process.cwd(),'database'));
+export const imageDir=path.join(databaseDir,'path-imgs');
+const countries:Record<string,string>={'nhatban.xlsx':'Nhật Bản','hanquoc.xlsx':'Hàn Quốc','duc.xlsx':'Đức','my.xlsx':'Mỹ','anh.xlsx':'Anh','quocgiakhac.xlsx':'Quốc gia khác'};
+const slugify=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+export const getDatabase=cache(async():Promise<Category[]>=>{
+ const countryDir=path.join(databaseDir,'quoc-gia');
+ const brandDir=path.join(databaseDir,'thuong-hieu');
+ const list=async(dir:string)=>(await readdir(dir,{withFileTypes:true})).filter(f=>f.isFile()&&f.name.toLowerCase().endsWith('.xlsx')&&!f.name.startsWith('~$')).map(f=>f.name).sort();
+ const files=await list(countryDir);
+ const ordered=[...Object.keys(countries).filter(f=>files.includes(f)),...files.filter(f=>!countries[f])];
+ const sources=[...ordered.map(file=>({file,dir:countryDir,detail:false})),...(await list(brandDir)).map(file=>({file,dir:brandDir,detail:true}))];
+ const brands=new Map<string,Category>(); const skus=new Set<string>(); const detailed=new Set<string>();
+ for(const {file,dir,detail} of sources){
+  const workbook=new ExcelJS.Workbook(); await workbook.xlsx.readFile(path.join(dir,file));
+  workbook.eachSheet(sheet=>{
+   if(slugify(sheet.name)==='ghi-chu')return;
+   const slug=slugify(sheet.name); const columns=new Map<string,number>();
+   sheet.getRow(1).eachCell((c,i)=>columns.set(c.text.trim().normalize('NFC'),i));
+   const full=columns.has('Tên sản phẩm');
+   if(detail && (!full || slugify(path.parse(file).name)!==slug))throw new Error(`${file}/${sheet.name}: file thương hiệu phải có sheet chi tiết cùng tên`);
+   if(!detail && full)throw new Error(`${file}/${sheet.name}: dữ liệu chi tiết phải nằm trong thuong-hieu`);
+   if(!full && (columns.size!==1||slugify(sheet.getCell('A1').text)!==slug))throw new Error(`${file}/${sheet.name}: cấu trúc không hợp lệ`);
+   if(full && detailed.has(slug))throw new Error(`Trùng sheet chi tiết: ${sheet.name}`);
+   if(full)detailed.add(slug);
+   const existing=brands.get(slug); if(detail&&!existing)throw new Error(`${file}: thương hiệu chưa có trong quoc-gia`); if(!full&&existing)throw new Error(`Trùng thương hiệu: ${sheet.name}`);
+   const products:Car[]=[];
+   sheet.eachRow((row,i)=>{
+    if(i===1)return;
+    const text=(key:string)=>columns.has(key)?row.getCell(columns.get(key)!).text.trim():'';
+    const name=full?text('Tên sản phẩm'):row.getCell(1).text.trim(); if(!name)return;
+    const sku=text('SKU');
+    if(sku){if(skus.has(sku.toUpperCase()))throw new Error(`SKU trùng: ${sku}`);skus.add(sku.toUpperCase());}
+    const num=(key:string)=>{const v=text(key);if(!v)return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new Error(`${file}/${sheet.name}/${i}: ${key} không hợp lệ`);return n;};
+    const img=text('Hình ảnh').replace(/\\/g,'/');const parts=img.split('/');
+    if(img&&parts.some(p=>!p||p==='.'||p==='..'||p.includes(':')))throw new Error(`Đường dẫn ảnh không hợp lệ: ${img}`);
+    const power=text('Công suất (HP)');
+    products.push({id:`${slug}-${i}`,sku,name,category:text('Loại xe'),price:num('Giá tham khảo (VNĐ)'),engine:text('Động cơ'),power:power?`${power} HP`:'',transmission:text('Hộp số'),seats:num('Số chỗ'),fuel:text('Nhiên liệu'),image:img?'/api/images/'+parts.map(encodeURIComponent).join('/'):''});
+   });
+   brands.set(slug,{name:sheet.name,slug,country:existing?.country||countries[file]||'Quốc gia khác',total:products.length,products});
+  });
+ }
+ return [...brands.values()];
 });
-export async function getBrands(){return (await getDatabase()).map(({name,slug,total})=>({name,slug,total}));}
+export async function getBrands(){return (await getDatabase()).map(({name,slug,total,country})=>({name,slug,total,country}));}
 export async function getBrandBySlug(slug:string){return (await getDatabase()).find(b=>b.slug===slug);}
