@@ -6,3 +6,6 @@ Node.js 20/22. Chạy npm install, npm run dev, mở http://localhost:3000.
 - database/path-imgs: ảnh theo đường dẫn tương đối trong cột Hình ảnh, ví dụ mercedes-benz/MB-001.jpg.
 
 Lưu Excel rồi tải lại trang. Dữ liệu mẫu chưa xác minh. Chưa kiểm thử runtime npm.
+
+## Dữ liệu 513 sản phẩm
+6 file quốc gia và 40 file thương hiệu được tạo từ bộ dữ liệu mới. SKU và 11 cột được giữ nguyên. File Mercedes-Benz cũ đã được thay thế. Cột Hình ảnh trống theo nguồn; thêm ảnh vào path-imgs và điền đường dẫn tương đối. Xem database/LUU_Y.txt: dữ liệu giả lập, chưa xác minh.
