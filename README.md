@@ -10,7 +10,7 @@ npm run dev
 Mở http://localhost:3000. Kiểm tra kiểu dữ liệu bằng `npm run typecheck`, build bằng `npm run build`, chạy production bằng `npm start`.
 
 ## Database
-`database/database.db` là workbook XLSX đổi đuôi, không phải SQLite. Đổi tạm đuôi sang `.xlsx` để chỉnh sửa bằng Excel, lưu và đổi lại `.db`. Mỗi sheet là một hãng; hàng đầu tiên chứa các cột `sku,name,category,price,engine,power,transmission,seats,fuel,image`. SKU duy nhất toàn workbook, nên định dạng Text. Giá là số nguyên VNĐ, seats là số nguyên dương. Tên sheet phải tạo được slug ASCII duy nhất. Không merge ô. Thêm sheet mới có đủ tiêu đề để tạo menu mới. Tải lại trang sau khi lưu. Không chỉnh sửa file khi server đang đọc; nên lưu bản tạm rồi thay thế file.
+`database/database.xlsx` là workbook Excel chuẩn. Mở và chỉnh sửa trực tiếp bằng Excel, sau đó lưu lại. Mỗi sheet là một hãng; hàng đầu tiên chứa các cột `sku,name,category,price,engine,power,transmission,seats,fuel,image`. SKU duy nhất toàn workbook, nên định dạng Text. Giá là số nguyên VNĐ, seats là số nguyên dương. Tên sheet phải tạo được slug ASCII duy nhất. Không merge ô. Thêm sheet mới có đủ tiêu đề để tạo menu mới. Tải lại trang sau khi lưu. Không chỉnh sửa file khi server đang đọc; nên lưu bản tạm rồi thay thế file.
 
 Ảnh đặt trong `database/path-imgs`, cột image ghi đường dẫn tương đối như `toyota/camry.png`. API phục vụ PNG/JPEG/WebP/AVIF/GIF. Nếu thiếu ảnh, giao diện hiển thị placeholder. Các thư mục ảnh mẫu chưa có ảnh thật. Dữ liệu giá và thông số chỉ minh họa.
 

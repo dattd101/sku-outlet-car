@@ -9,7 +9,7 @@ export const imageDir = path.join(databaseDir,'path-imgs');
 const fields = ['sku','name','category','price','engine','power','transmission','seats','fuel','image'] as const;
 export const getDatabase = cache(async ():Promise<Category[]> => {
  const workbook = new ExcelJS.Workbook();
- await workbook.xlsx.load(await readFile(path.join(databaseDir,'database.db')) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+ await workbook.xlsx.load(await readFile(path.join(databaseDir,'database.xlsx')) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
  const result:Category[]=[]; const skus=new Set<string>(); const slugs=new Set<string>();
  workbook.eachSheet(sheet=>{
   const slug=sheet.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
